@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spin & Win</title>
+
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #ffe7d2, #ffb38a);
+        text-align: center;
+    }
+
+    h1 {
+        margin-top: 25px;
+        font-size: 35px;
+        font-weight: bold;
+        color: #d60000;
+        text-shadow: 0 0 10px rgba(255,0,0,0.4);
+    }
+
+    /* Wheel Container */
+    .wheel-box {
+        margin: 30px auto;
+        width: 330px;
+        height: 330px;
+        position: relative;
+    }
+
+    /* Pointer Needle */
+    .pointer {
+        width: 0;
+        height: 0;
+        border-left: 22px solid transparent;
+        border-right: 22px solid transparent;
+        border-bottom: 30px solid red;
+        position: absolute;
+        top: -18px;
+        left: 50%;
+        transform: translateX(-50%);
+        filter: drop-shadow(0 0 6px red);
+        z-index: 99;
+    }
+
+    /* Canvas (Wheel) */
+    #wheel {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        box-shadow: 0 0 25px rgba(255,100,0,0.6);
+        transition: transform 6s cubic-bezier(0.15, 0.85, 0.35, 1);
+    }
+
+    /* Buttons */
+    button {
+        padding: 12px 30px;
+        font-size: 18px;
+        font-weight: bold;
+        border: none;
+        border-radius: 30px;
+        cursor: pointer;
+    }
+
+    #spinBtn {
+        background: #ff4500;
+        color: white;
+        box-shadow: 0 6px 15px rgba(255,69,0,0.5);
+    }
+
+    #spinBtn:hover {
+        transform: scale(1.05);
+    }
+
+    #spinBtn:disabled {
+        background: gray;
+        cursor: not-allowed;
+    }
+
+    #rewardBtn {
+        display: none;
+        margin-top: 12px;
+        background: #0066ff;
+        color: white;
+    }
+
+    #msg {
+        font-size: 20px;
+        font-weight: bold;
+        margin-top: 15px;
+        color: green;
+        min-height: 26px;
+    }
+</style>
+
+</head>
+<body>
+
+<h1>🎁 Spin the Wheel & Win!</h1>
+
+<div class="wheel-box">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="330" height="330"></canvas>
+</div>
+
+<button id="spinBtn" onclick="spinWheel()">SPIN NOW</button>
+<p id="msg"></p>
+
+<button id="rewardBtn" onclick="window.open(CPA_LINK,'_blank')">CLAIM REWARD</button>
+
+<script>
+/* CPA Link */
+const CPA_LINK = "https://sites.google.com/view/v-irmg-section-8-new/home";
+
+/* Prize Options */
+const prizes = [
+    "₹1000 Gift Voucher",
+    "₹200 Cashback",
+    "Free Subscription",
+    "₹50 Reward",
+    "₹250 Gift Card",
+    "₹150 Cashback",
+];
+
+let wheel = document.getElementById("wheel");
+let ctx = wheel.getContext("2d");
+
+let startAngle = 0;
+let arc = Math.PI / (prizes.length / 2);
+
+/* Draw Wheel */
+function drawWheel() {
+    for (let i = 0; i < prizes.length; i++) {
+        let angle = startAngle + i * arc;
+
+        ctx.beginPath();
+        ctx.fillStyle = i % 2 === 0 ? "#ffcc33" : "#ff9933";
+        ctx.moveTo(165, 165);
+        ctx.arc(165, 165, 160, angle, angle + arc);
+        ctx.fill();
+
+        ctx.save();
+        ctx.fillStyle = "black";
+        ctx.translate(165, 165);
+        ctx.rotate(angle + arc / 2);
+        ctx.font = "bold 17px Arial";
+        ctx.textAlign = "right";
+        ctx.fillText(prizes[i], 140, 10);
+        ctx.restore();
+    }
+}
+drawWheel();
+
+/* Spin Animation With Ease Out */
+let isSpinning = false;
+let finalSpin = 0;
+
+function spinWheel() {
+    if (isSpinning) return;
+
+    isSpinning = true;
+    document.getElementById("spinBtn").disabled = true;
+    document.getElementById("msg").textContent = "";
+    document.getElementById("rewardBtn").style.display = "none";
+
+    let spinTime = 0;
+    let spinTotal = Math.random() * 3000 + 4000;
+
+    function rotate() {
+        spinTime += 30;
+
+        if (spinTime >= spinTotal) {
+            stopWheel();
+            return;
+        }
+
+        let ease = easeOut(spinTime, 0, 3600, spinTotal);
+        finalSpin = ease;
+        wheel.style.transform = `rotate(${ease}deg)`;
+
+        requestAnimationFrame(rotate);
+    }
+
+    rotate();
+}
+
+function easeOut(t, b, c, d) {
+    t /= d;
+    return c * (1 - Math.pow(1 - t, 3)) + b;
+}
+
+/* Stop + Detect Winner */
+function stopWheel() {
+    isSpinning = false;
+
+    let degree = finalSpin % 360;
+    let segmentAngle = 360 / prizes.length;
+
+    let index = Math.floor((360 - degree) / segmentAngle) % prizes.length;
+
+    let reward = prizes[index];
+    document.getElementById("msg").textContent = "🎉 You won " + reward + "!";
+
+    document.getElementById("rewardBtn").style.display = "inline-block";
+
+    document.getElementById("spinBtn").disabled = false;
+}
+</script>
+
+</body>
+</html>
